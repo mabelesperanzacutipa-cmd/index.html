@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Mis Anexos — Internado</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1e1e1e; }
+#app { max-width: 480px; margin: 0 auto; background: #fff; min-height: 100vh; padding-bottom: 80px; }
+.header { padding: 1.25rem 1rem 0.75rem; border-bottom: 1px solid #e5e5e3; background: #fff; }
+.header h1 { font-size: 20px; font-weight: 600; }
+.header p { font-size: 13px; color: #888; margin-top: 2px; }
+.tab-bar { display: flex; border-bottom: 1px solid #e5e5e3; background: #fff; position: sticky; top: 0; z-index: 10; }
+.tab { flex: 1; padding: 11px 4px; text-align: center; font-size: 12px; cursor: pointer; color: #888; border-bottom: 2px solid transparent; transition: all 0.15s; }
+.tab.active { color: #1e1e1e; font-weight: 600; border-bottom: 2px solid #1e1e1e; }
+.section { display: none; padding: 1rem; }
+.section.active { display: block; }
+.form-group { margin-bottom: 1rem; }
+label { display: block; font-size: 13px; color: #666; margin-bottom: 6px; }
+input[type=text], textarea {
+  width: 100%; padding: 10px 12px; font-size: 14px;
+  border: 1px solid #ddd; border-radius: 10px; outline: none;
+  font-family: inherit; background: #fff; color: #1e1e1e;
+}
+input[type=text]:focus, textarea:focus { border-color: #1e1e1e; }
+textarea { min-height: 80px; resize: vertical; }
+.char-count { font-size: 11px; color: #bbb; text-align: right; margin-top: 3px; }
+.photo-area {
+  border: 2px dashed #ddd; border-radius: 14px; padding: 1.5rem;
+  text-align: center; cursor: pointer; transition: background 0.15s;
+  position: relative; overflow: hidden; min-height: 140px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.photo-area:hover { background: #f9f9f7; }
+.photo-area input { display: none; }
+.photo-placeholder i { font-size: 36px; color: #ccc; }
+.photo-placeholder p { font-size: 13px; color: #bbb; margin-top: 8px; }
+.tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.tag { padding: 5px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; color: #666; background: #fff; transition: all 0.12s; }
+.tag.selected { background: #1e1e1e; color: #fff; border-color: #1e1e1e; }
+.btn-primary { width: 100%; padding: 13px; border-radius: 12px; background: #1e1e1e; color: #fff; font-size: 15px; font-weight: 600; border: none; cursor: pointer; transition: opacity 0.15s; font-family: inherit; }
+.btn-primary:hover { opacity: 0.85; }
+.empty-state { text-align: center; padding: 3rem 1rem; color: #ccc; }
+.empty-state i { font-size: 48px; display: block; margin-bottom: 12px; }
+.empty-state p { font-size: 14px; }
+.anexo-card { background: #fff; border: 1px solid #eee; border-radius: 14px; overflow: hidden; margin-bottom: 12px; }
+.card-img { width: 100%; height: 180px; object-fit: cover; }
+.card-img-placeholder { width: 100%; height: 70px; background: #f5f5f3; display: flex; align-items: center; justify-content: center; }
+.card-body { padding: 12px 14px; }
+.card-title { font-size: 15px; font-weight: 600; }
+.card-meta { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.card-tag { font-size: 11px; padding: 3px 9px; border-radius: 12px; background: #f5f5f3; color: #666; border: 1px solid #eee; }
+.card-date { font-size: 11px; color: #bbb; }
+.card-desc { font-size: 13px; color: #666; margin-top: 6px; line-height: 1.5; }
+.card-actions { display: flex; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0f0f0; }
+.btn-sm { flex: 1; padding: 8px; font-size: 13px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; transition: background 0.12s; border: 1px solid #ddd; font-family: inherit; }
+.btn-view { background: #f5f5f3; color: #1e1e1e; }
+.btn-delete { background: #fff; color: #e74c3c; border-color: #ffd5d5; }
+.search-bar { position: relative; margin-bottom: 1rem; }
+.search-bar i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 18px; color: #bbb; pointer-events: none; }
+.search-bar input { padding-left: 38px; }
+.filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 1rem; scrollbar-width: none; }
+.filter-bar::-webkit-scrollbar { display: none; }
+.filter-chip { white-space: nowrap; padding: 6px 14px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 1px solid #ddd; color: #666; background: #fff; transition: all 0.12s; flex-shrink: 0; }
+.filter-chip.active { background: #1e1e1e; color: #fff; border-color: #1e1e1e; }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: flex-end; }
+.modal-overlay.open { display: flex; }
+.modal { background: #fff; border-radius: 24px 24px 0 0; width: 100%; max-height: 92vh; overflow-y: auto; padding: 1.25rem; animation: slideUp 0.25s ease; }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-handle { width: 40px; height: 4px; border-radius: 2px; background: #ddd; margin: 0 auto 1.25rem; }
+.modal-img { width: 100%; max-height: 280px; object-fit: cover; border-radius: 14px; margin-bottom: 1rem; }
+.modal-no-img { width: 100%; height: 100px; background: #f5f5f3; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem; }
+.modal-title { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+.modal-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+.modal-desc { font-size: 15px; color: #555; line-height: 1.7; }
+.modal-close { width: 100%; padding: 13px; margin-top: 1.25rem; border-radius: 12px; background: #f5f5f3; border: none; font-size: 15px; cursor: pointer; font-family: inherit; font-weight: 500; }
+.remove-photo { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.55); border: none; color: white; border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: #1e1e1e; color: #fff; padding: 11px 22px; border-radius: 14px; font-size: 13px; opacity: 0; transition: all 0.3s; z-index: 200; white-space: nowrap; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.stats-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 1rem; }
+.stat-card { background: #f5f5f3; border-radius: 12px; padding: 14px; text-align: center; }
+.stat-num { font-size: 28px; font-weight: 700; }
+.stat-label { font-size: 11px; color: #888; margin-top: 3px; }
+.export-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+.export-card { border: 1px solid #eee; border-radius: 14px; padding: 16px 12px; text-align: center; cursor: pointer; transition: background 0.15s; background: #fff; }
+.export-card:hover { background: #f9f9f7; }
+.export-card i { font-size: 32px; color: #1e1e1e; display: block; margin-bottom: 8px; }
+.export-card .ec-title { font-size: 14px; font-weight: 600; }
+.export-card .ec-desc { font-size: 11px; color: #aaa; margin-top: 4px; line-height: 1.4; }
+.collage-options { background: #f5f5f3; border-radius: 14px; padding: 14px; margin-bottom: 1rem; }
+.opt-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.opt-btn { padding: 6px 14px; border-radius: 20px; font-size: 12px; border: 1px solid #ddd; cursor: pointer; background: #fff; color: #666; transition: all 0.12s; font-family: inherit; }
+.opt-btn.sel { background: #1e1e1e; color: #fff; border-color: #1e1e1e; }
+.progress-bar { height: 5px; background: #eee; border-radius: 3px; overflow: hidden; margin-top: 12px; }
+.progress-fill { height: 100%; background: #1e1e1e; transition: width 0.3s; width: 0%; }
+.progress-label { font-size: 12px; color: #888; margin-top: 6px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>📋 Mis Anexos</h1>
+    <p>Registro de internado</p>
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab active" onclick="switchTab('lista')">Lista</div>
+    <div class="tab" onclick="switchTab('agregar')">+ Agregar</div>
+    <div class="tab" onclick="switchTab('exportar')">Exportar</div>
+    <div class="tab" onclick="switchTab('resumen')">Stats</div>
+  </div>
+
+  <!-- LISTA -->
+  <div id="tab-lista" class="section active">
+    <div class="search-bar">
+      <i class="ti ti-search"></i>
+      <input type="text" id="search-input" placeholder="Buscar..." oninput="renderLista()">
+    </div>
+    <div class="filter-bar" id="filter-bar"></div>
+    <div id="lista-container"></div>
+  </div>
+
+  <!-- AGREGAR -->
+  <div id="tab-agregar" class="section">
+    <div class="form-group">
+      <label>Título del anexo *</label>
+      <input type="text" id="titulo" placeholder="Ej: Historia clínica #12" maxlength="60" oninput="updateChar(this,'tc',60)">
+      <div class="char-count"><span id="tc">0</span>/60</div>
+    </div>
+    <div class="form-group">
+      <label>Foto</label>
+      <div class="photo-area" id="photo-area" onclick="document.getElementById('photo-input').click()">
+        <input type="file" id="photo-input" accept="image/*" capture="environment" onchange="loadPhoto(event)">
+        <div class="photo-placeholder" id="photo-placeholder">
+          <i class="ti ti-camera"></i>
+          <p>Toca para agregar foto</p>
+        </div>
+        <img id="photo-preview" style="display:none;width:100%;height:180px;object-fit:cover;border-radius:12px;" alt="Vista previa">
+        <button class="remove-photo" id="remove-photo" style="display:none" onclick="removePhoto(event)">✕</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Categoría</label>
+      <div class="tag-row" id="cat-tags">
+        <div class="tag selected" data-cat="General" onclick="selectCat(this)">General</div>
+        <div class="tag" data-cat="Historia clínica" onclick="selectCat(this)">Historia clínica</div>
+        <div class="tag" data-cat="Examen físico" onclick="selectCat(this)">Examen físico</div>
+        <div class="tag" data-cat="Diagnóstico" onclick="selectCat(this)">Diagnóstico</div>
+        <div class="tag" data-cat="Procedimiento" onclick="selectCat(this)">Procedimiento</div>
+        <div class="tag" data-cat="Laboratorio" onclick="selectCat(this)">Laboratorio</div>
+        <div class="tag" data-cat="Imagen" onclick="selectCat(this)">Imagen</div>
+        <div class="tag" data-cat="Otro" onclick="selectCat(this)">Otro</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Descripción *</label>
+      <textarea id="descripcion" placeholder="Describe el contenido del anexo, hallazgos, observaciones..." maxlength="500" oninput="updateChar(this,'dc',500)"></textarea>
+      <div class="char-count"><span id="dc">0</span>/500</div>
+    </div>
+    <button class="btn-primary" onclick="guardarAnexo()">💾 Guardar anexo</button>
+  </div>
+
+  <!-- EXPORTAR -->
+  <div id="tab-exportar" class="section">
+    <p style="font-size:13px;color:#888;margin-bottom:14px">Elige el formato de exportación</p>
+    <div class="export-grid">
+      <div class="export-card" onclick="exportarPDF()">
+        <i class="ti ti-file-type-pdf"></i>
+        <div class="ec-title">PDF completo</div>
+        <div class="ec-desc">Foto + descripción de cada anexo</div>
+      </div>
+      <div class="export-card" onclick="showCollageOptions()">
+        <i class="ti ti-layout-grid"></i>
+        <div class="ec-title">Collage</div>
+        <div class="ec-desc">Mosaico de fotos en una imagen</div>
+      </div>
+    </div>
+
+    <div id="collage-panel" style="display:none">
+      <div class="collage-options">
+        <label style="margin-bottom:8px">Columnas</label>
+        <div class="opt-row" id="col-opts">
+          <button class="opt-btn sel" data-v="2" onclick="selOpt(this,'col-opts')">2 col</button>
+          <button class="opt-btn" data-v="3" onclick="selOpt(this,'col-opts')">3 col</button>
+          <button class="opt-btn" data-v="4" onclick="selOpt(this,'col-opts')">4 col</button>
+        </div>
+        <label style="margin-top:12px;margin-bottom:8px">Texto en fotos</label>
+        <div class="opt-row" id="txt-opts">
+          <button class="opt-btn sel" data-v="titulo" onclick="selOpt(this,'txt-opts')">Título</button>
+          <button class="opt-btn" data-v="ambos" onclick="selOpt(this,'txt-opts')">Título + cat.</button>
+          <button class="opt-btn" data-v="nada" onclick="selOpt(this,'txt-opts')">Sin texto</button>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="exportarCollage()">🖼️ Descargar collage</button>
+    </div>
+
+    <div id="export-progress" style="display:none;margin-top:1rem">
+      <div class="progress-bar"><div class="progress-fill" id="pfill"></div></div>
+      <p class="progress-label" id="plabel">Procesando...</p>
+    </div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div id="tab-resumen" class="section">
+    <div class="stats-row" id="stats-row"></div>
+    <div id="cat-breakdown"></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="modal-content"></div>
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">Cerrar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let anexos = JSON.parse(localStorage.getItem('anexos_internado') || '[]');
+let currentFilter = 'todos';
+let currentPhoto = null;
+let selectedCat = 'General';
+
+function save() { localStorage.setItem('anexos_internado', JSON.stringify(anexos)); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function switchTab(tab) {
+  const tabs = ['lista','agregar','exportar','resumen'];
+  document.querySelectorAll('.tab').forEach((el,i) => el.classList.toggle('active', tabs[i]===tab));
+  document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  if (tab==='lista') { buildFilterBar(); renderLista(); }
+  if (tab==='resumen') renderResumen();
+}
+
+function updateChar(el,id) { document.getElementById(id).textContent = el.value.length; }
+
+function selectCat(el) {
+  document.querySelectorAll('#cat-tags .tag').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedCat = el.dataset.cat;
+}
+
+function loadPhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    currentPhoto = ev.target.result;
+    document.getElementById('photo-preview').src = currentPhoto;
+    document.getElementById('photo-preview').style.display = 'block';
+    document.getElementById('photo-placeholder').style.display = 'none';
+    document.getElementById('remove-photo').style.display = 'flex';
+  };
+  reader.readAsDataURL(file);
+}
+
+function removePhoto(e) {
+  e.stopPropagation();
+  currentPhoto = null;
+  document.getElementById('photo-preview').style.display = 'none';
+  document.getElementById('photo-placeholder').style.display = 'flex';
+  document.getElementById('remove-photo').style.display = 'none';
+  document.getElementById('photo-input').value = '';
+}
+
+function guardarAnexo() {
+  const titulo = document.getElementById('titulo').value.trim();
+  const desc = document.getElementById('descripcion').value.trim();
+  if (!titulo || !desc) { showToast('⚠️ Completa título y descripción'); return; }
+  anexos.unshift({
+    id: Date.now(), titulo, descripcion: desc, categoria: selectedCat,
+    foto: currentPhoto,
+    fecha: new Date().toLocaleDateString('es-PE',{day:'2-digit',month:'short',year:'numeric'})
+  });
+  save();
+  document.getElementById('titulo').value = '';
+  document.getElementById('descripcion').value = '';
+  document.getElementById('tc').textContent = 0;
+  document.getElementById('dc').textContent = 0;
+  removePhoto({stopPropagation:()=>{}});
+  document.querySelectorAll('#cat-tags .tag').forEach(t => t.classList.remove('selected'));
+  document.querySelector('#cat-tags .tag').classList.add('selected');
+  selectedCat = 'General';
+  showToast('✅ Anexo guardado');
+  switchTab('lista');
+}
+
+function buildFilterBar() {
+  const cats = ['todos', ...new Set(anexos.map(a => a.categoria))];
+  document.getElementById('filter-bar').innerHTML = cats.map(c =>
+    `<div class="filter-chip ${c===currentFilter?'active':''}" onclick="setFilter('${c}')">${c==='todos'?'Todos':c}</div>`
+  ).join('');
+}
+
+function setFilter(cat) { currentFilter = cat; buildFilterBar(); renderLista(); }
+
+function renderLista() {
+  const q = (document.getElementById('search-input').value||'').toLowerCase();
+  let items = anexos.filter(a =>
+    (currentFilter==='todos'||a.categoria===currentFilter) &&
+    (!q || a.titulo.toLowerCase().includes(q) || a.descripcion.toLowerCase().includes(q))
+  );
+  const c = document.getElementById('lista-container');
+  if (!items.length) {
+    c.innerHTML = `<div class="empty-state"><i class="ti ti-inbox"></i><p>${anexos.length?'Sin resultados':'Aún no hay anexos. ¡Agrega el primero!'}</p></div>`;
+    return;
+  }
+  c.innerHTML = items.map(a => `
+    <div class="anexo-card">
+      ${a.foto
+        ? `<img src="${a.foto}" class="card-img" alt="${a.titulo}">`
+        : `<div class="card-img-placeholder"><i class="ti ti-photo-off" style="font-size:24px;color:#ccc"></i></div>`}
+      <div class="card-body">
+        <div class="card-title">${a.titulo}</div>
+        <div class="card-meta">
+          <span class="card-tag">${a.categoria}</span>
+          <span class="card-date">📅 ${a.fecha}</span>
+        </div>
+        <div class="card-desc">${a.descripcion.length>90?a.descripcion.slice(0,90)+'…':a.descripcion}</div>
+        <div class="card-actions">
+          <button class="btn-sm btn-view" onclick="verAnexo(${a.id})">👁 Ver</button>
+          <button class="btn-sm btn-delete" onclick="eliminarAnexo(${a.id})">🗑 Eliminar</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function verAnexo(id) {
+  const a = anexos.find(x=>x.id===id);
+  if (!a) return;
+  document.getElementById('modal-content').innerHTML = `
+    ${a.foto
+      ? `<img src="${a.foto}" class="modal-img" alt="${a.titulo}">`
+      : `<div class="modal-no-img"><i class="ti ti-photo-off" style="font-size:32px;color:#ccc"></i></div>`}
+    <div class="modal-title">${a.titulo}</div>
+    <div class="modal-meta">
+      <span class="card-tag">${a.categoria}</span>
+      <span class="card-date">📅 ${a.fecha}</span>
+    </div>
+    <div class="modal-desc">${a.descripcion}</div>`;
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target===document.getElementById('modal'))
+    document.getElementById('modal').classList.remove('open');
+}
+
+function eliminarAnexo(id) {
+  if (!confirm('¿Eliminar este anexo?')) return;
+  anexos = anexos.filter(a=>a.id!==id);
+  save(); buildFilterBar(); renderLista(); showToast('Anexo eliminado');
+}
+
+function renderResumen() {
+  const total = anexos.length, conFoto = anexos.filter(a=>a.foto).length;
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${total}</div><div class="stat-label">Total de anexos</div></div>
+    <div class="stat-card"><div class="stat-num">${conFoto}</div><div class="stat-label">Con foto</div></div>`;
+  const cats = {};
+  anexos.forEach(a => { cats[a.categoria]=(cats[a.categoria]||0)+1; });
+  const sorted = Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('cat-breakdown').innerHTML = sorted.length
+    ? `<p style="font-size:13px;color:#888;margin-bottom:12px">Por categoría</p>
+       ${sorted.map(([cat,n])=>`
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <div style="flex:1;font-size:13px">${cat}</div>
+          <div style="flex:2;background:#eee;border-radius:4px;overflow:hidden;height:8px;">
+            <div style="background:#1e1e1e;height:100%;width:${Math.round(n/total*100)}%"></div>
+          </div>
+          <div style="font-size:13px;font-weight:600;min-width:20px;text-align:right">${n}</div>
+        </div>`).join('')}`
+    : `<div class="empty-state"><p>Agrega anexos para ver el resumen</p></div>`;
+}
+
+function showProgress(show) { document.getElementById('export-progress').style.display = show?'block':'none'; }
+function setProgress(pct, label) {
+  document.getElementById('pfill').style.width = pct+'%';
+  document.getElementById('plabel').textContent = label;
+}
+
+function showCollageOptions() {
+  const p = document.getElementById('collage-panel');
+  p.style.display = p.style.display==='none' ? 'block' : 'none';
+}
+
+function selOpt(el, groupId) {
+  document.querySelectorAll('#'+groupId+' .opt-btn').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+function getOptVal(groupId) {
+  const sel = document.querySelector('#'+groupId+' .opt-btn.sel');
+  return sel ? sel.dataset.v : null;
+}
+
+async function loadImgData(src) {
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img,0,0);
+      res(c.toDataURL('image/jpeg',0.85));
+    };
+    img.onerror = () => res(null);
+    img.src = src;
+  });
+}
+
+async function exportarPDF() {
+  if (!anexos.length) { showToast('No hay anexos para exportar'); return; }
+  if (!window.jspdf) { showToast('Cargando librería PDF...'); return; }
+  showProgress(true);
+  setProgress(5, 'Iniciando PDF...');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+  const W=210, margin=15, lineH=7;
+
+  doc.setFillColor(30,30,30);
+  doc.rect(0,0,W,44,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(22); doc.setFont('helvetica','bold');
+  doc.text('Anexos de Internado', W/2, 22, {align:'center'});
+  doc.setFontSize(11); doc.setFont('helvetica','normal');
+  doc.text(`Generado el ${new Date().toLocaleDateString('es-PE',{day:'2-digit',month:'long',year:'numeric'})}`, W/2, 32, {align:'center'});
+  doc.text(`Total: ${anexos.length} anexo${anexos.length!==1?'s':''}`, W/2, 40, {align:'center'});
+
+  for (let i=0; i<anexos.length; i++) {
+    const a = anexos[i];
+    setProgress(10+Math.round((i/anexos.length)*85), `Procesando "${a.titulo}"...`);
+    doc.addPage();
+    let y = margin;
+
+    doc.setFillColor(245,245,243);
+    doc.roundedRect(margin, y, W-margin*2, 18, 3, 3, 'F');
+    doc.setTextColor(30,30,30); doc.setFontSize(15); doc.setFont('helvetica','bold');
+    doc.text(doc.splitTextToSize(a.titulo, W-margin*2-10), margin+5, y+7);
+    y += 22;
+
+    doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.setTextColor(120,120,120);
+    doc.text(`Categoría: ${a.categoria}   |   Fecha: ${a.fecha}`, margin, y);
+    y += lineH*1.5;
+
+    if (a.foto) {
+      const imgData = await loadImgData(a.foto);
+      if (imgData) {
+        const tmp = new Image();
+        await new Promise(r => { tmp.onload=r; tmp.src=a.foto; });
+        const ratio = tmp.naturalWidth/tmp.naturalHeight;
+        const maxW=W-margin*2, maxH=110;
+        let iw=maxW, ih=maxW/ratio;
+        if (ih>maxH) { ih=maxH; iw=maxH*ratio; }
+        doc.addImage(imgData,'JPEG', margin+(maxW-iw)/2, y, iw, ih, undefined,'FAST');
+        y += ih + lineH;
+      }
+    } else {
+      doc.setFillColor(240,240,238);
+      doc.roundedRect(margin, y, W-margin*2, 25, 3, 3, 'F');
+      doc.setTextColor(180,180,180); doc.setFontSize(9);
+      doc.text('Sin foto adjunta', W/2, y+15, {align:'center'});
+      y += 30;
+    }
+
+    doc.setDrawColor(230,230,228);
+    doc.line(margin, y, W-margin, y);
+    y += lineH;
+    doc.setFontSize(10); doc.setFont('helvetica','bold'); doc.setTextColor(30,30,30);
+    doc.text('Descripción', margin, y);
+    y += lineH*0.8;
+    doc.setFont('helvetica','normal'); doc.setTextColor(60,60,60);
+    doc.text(doc.splitTextToSize(a.descripcion, W-margin*2), margin, y);
+    doc.setFontSize(8); doc.setTextColor(180,180,180);
+    doc.text(`Anexo ${i+1} de ${anexos.length}`, W/2, 290, {align:'center'});
+  }
+
+  setProgress(100, 'Descargando...');
+  doc.save(`anexos_internado_${new Date().toISOString().slice(0,10)}.pdf`);
+  setTimeout(() => { showProgress(false); showToast('✅ PDF descargado'); }, 600);
+}
+
+async function exportarCollage() {
+  const conFoto = anexos.filter(a=>a.foto);
+  if (!conFoto.length) { showToast('No hay anexos con foto'); return; }
+  showProgress(true);
+  setProgress(5, 'Preparando collage...');
+
+  const cols = parseInt(getOptVal('col-opts')||2);
+  const txtMode = getOptVal('txt-opts')||'titulo';
+  const cellW=400, labelH=txtMode==='nada'?0:txtMode==='ambos'?52:36;
+  const cellH=300+labelH;
+  const rows=Math.ceil(conFoto.length/cols);
+  const pad=24, gap=6;
+  const cw=cols*cellW+(cols-1)*gap+pad*2;
+  const hh=72;
+  const ch=rows*cellH+(rows-1)*gap+pad*2+hh;
+
+  const canvas=document.createElement('canvas');
+  canvas.width=cw; canvas.height=ch;
+  const ctx=canvas.getContext('2d');
+
+  ctx.fillStyle='#1a1a1a'; ctx.fillRect(0,0,cw,ch);
+  ctx.fillStyle='#ffffff'; ctx.font='bold 30px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Anexos de Internado', cw/2, 38);
+  ctx.font='14px sans-serif'; ctx.fillStyle='#999';
+  ctx.fillText(`${conFoto.length} anexo${conFoto.length!==1?'s':''} · ${new Date().toLocaleDateString('es-PE',{day:'2-digit',month:'long',year:'numeric'})}`, cw/2, 60);
+
+  for (let i=0; i<conFoto.length; i++) {
+    const a=conFoto[i];
+    setProgress(10+Math.round((i/conFoto.length)*85), `Añadiendo "${a.titulo}"...`);
+    const col=i%cols, row=Math.floor(i/cols);
+    const x=pad+col*(cellW+gap), y=hh+pad+row*(cellH+gap);
+    const imgH=cellH-labelH;
+
+    ctx.fillStyle='#2a2a2a';
+    rrect(ctx,x,y,cellW,cellH,12); ctx.fill();
+
+    const img=await new Promise(r=>{ const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=a.foto; });
+    if (img) {
+      ctx.save();
+      rrect(ctx,x,y,cellW,cellH,12); ctx.clip();
+      ctx.beginPath(); ctx.rect(x,y,cellW,imgH); ctx.clip();
+      const ratio=img.naturalWidth/img.naturalHeight;
+      let iw,ih,ix,iy;
+      if (ratio>cellW/imgH) { ih=imgH; iw=ih*ratio; ix=x-(iw-cellW)/2; iy=y; }
+      else { iw=cellW; ih=iw/ratio; ix=x; iy=y-(ih-imgH)/2; }
+      ctx.drawImage(img,ix,iy,iw,ih);
+      ctx.restore();
+    }
+
+    if (txtMode!=='nada') {
+      const ly=y+imgH;
+      ctx.save();
+      rrect(ctx,x,ly,cellW,labelH,[0,0,12,12]); ctx.fillStyle='#222'; ctx.fill(); ctx.restore();
+      ctx.fillStyle='#fff'; ctx.font='bold 14px sans-serif'; ctx.textAlign='left';
+      ctx.fillText(a.titulo.length>34?a.titulo.slice(0,32)+'…':a.titulo, x+10, ly+22, cellW-20);
+      if (txtMode==='ambos') {
+        ctx.fillStyle='#aaa'; ctx.font='12px sans-serif';
+        ctx.fillText(a.categoria+' · '+a.fecha, x+10, ly+40, cellW-20);
+      }
+    }
+  }
+
+  setProgress(100,'Descargando imagen...');
+  const link=document.createElement('a');
+  link.download=`collage_anexos_${new Date().toISOString().slice(0,10)}.png`;
+  link.href=canvas.toDataURL('image/png'); link.click();
+  setTimeout(()=>{ showProgress(false); showToast('✅ Collage descargado'); },600);
+}
+
+function rrect(ctx,x,y,w,h,r) {
+  const [tl,tr,br,bl]=Array.isArray(r)?r:[r,r,r,r];
+  ctx.beginPath();
+  ctx.moveTo(x+tl,y); ctx.lineTo(x+w-tr,y); ctx.quadraticCurveTo(x+w,y,x+w,y+tr);
+  ctx.lineTo(x+w,y+h-br); ctx.quadraticCurveTo(x+w,y+h,x+w-br,y+h);
+  ctx.lineTo(x+bl,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-bl);
+  ctx.lineTo(x,y+tl); ctx.quadraticCurveTo(x,y,x+tl,y);
+  ctx.closePath();
+}
+
+buildFilterBar(); renderLista();
+</script>
+</body>
+</html>
